@@ -110,7 +110,7 @@ export function FundPanel(props: FundPanelProps) {
           <div><dt>源站列表标记</dt><dd>{formatInteger(fund.remote_count)}<small>条</small></dd></div>
           <div>
             <dt>本地覆盖区间</dt>
-            <dd className="plain">{fund.oldest_seen_at ? datePart(fund.oldest_seen_at) + ' — ' + datePart(fund.newest_seen_at) : '—'}</dd>
+            <dd className="plain range">{fund.oldest_seen_at ? <><span>{datePart(fund.oldest_seen_at)}</span> — <span>{datePart(fund.newest_seen_at)}</span></> : '—'}</dd>
           </div>
           <div><dt>历史采集</dt><dd className="plain"><span className={'status ' + status.tone}>{status.label}</span></dd></div>
         </dl>

@@ -22,6 +22,7 @@ const initialFundParams: FundParams = { query: '', sort: 'comments', order: 'des
 const initialSearchParams: PostParams = { query: '', fund: '', from: '', to: '', sort: 'newest', content: 'all', page: 1, pageSize: 30 };
 const initialPanelParams: PostParams = { query: '', fund: '', from: '', to: '', sort: 'newest', content: 'all', page: 1, pageSize: 20 };
 const initialSyncForm: SyncForm = { mode: 'latest', scope: 'all', maxPages: 3, fetchDetails: true, refreshFunds: false };
+const urlFund = fundFromUrl();
 
 function fundFromUrl(): string | null {
   const code = new URLSearchParams(window.location.search).get('fund');
@@ -61,12 +62,13 @@ export default function App() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
 
-  const [selectedCode, setSelectedCode] = useState<string | null>(fundFromUrl);
+  const [selectedCode, setSelectedCode] = useState<string | null>(urlFund);
   const [panelFund, setPanelFund] = useState<Fund | null>(null);
   const [panelLoading, setPanelLoading] = useState(false);
   const [panelError, setPanelError] = useState('');
-  const [panelParams, setPanelParams] = useState<PostParams>(initialPanelParams);
-  const [panelDraft, setPanelDraft] = useState<PostParams>(initialPanelParams);
+  // 带 ?fund= 直接打开时，评论查询从一开始就指向这只基金。
+  const [panelParams, setPanelParams] = useState<PostParams>(urlFund ? { ...initialPanelParams, fund: urlFund } : initialPanelParams);
+  const [panelDraft, setPanelDraft] = useState<PostParams>(urlFund ? { ...initialPanelParams, fund: urlFund } : initialPanelParams);
   const [panelPosts, setPanelPosts] = useState<Page<Post>>(emptyPosts);
   const [panelPostsLoading, setPanelPostsLoading] = useState(false);
   const [panelPostsError, setPanelPostsError] = useState('');
@@ -185,6 +187,7 @@ export default function App() {
 
   const selectFund = useCallback((code: string | null) => {
     if (code === selectedCode) return;
+    autoSelected.current = true; // 用户手动选过或关过面板后，不再自动选中第一只基金
     setExpandedPostId(null);
     setPinnedPostId(null);
     setReplyPage(1);
@@ -201,6 +204,8 @@ export default function App() {
   useEffect(() => {
     if (autoSelected.current || selectedCode || fundsLoading || !funds.items.length) return;
     autoSelected.current = true;
+    // 窄屏面板是全屏抽屉，自动选中会直接盖住列表，所以只在宽屏生效。
+    if (window.matchMedia('(max-width: 1100px)').matches) return;
     selectFund(funds.items[0].code);
   }, [funds, fundsLoading, selectedCode, selectFund]);
 
@@ -431,13 +436,17 @@ export default function App() {
                       setFundParams({ ...fundParams, sort, order, page: 1 });
                     }}
                   >
+                    {/* 表头可以切出任意“字段 + 方向”的组合，这里必须全部列出，否则下拉框会回退显示第一项。 */}
                     <option value="comments_desc">本地评论 多→少</option>
                     <option value="comments_asc">本地评论 少→多</option>
-                    <option value="recent_desc">最近评论</option>
+                    <option value="recent_desc">最近评论 新→旧</option>
+                    <option value="recent_asc">最近评论 旧→新</option>
                     <option value="scale_desc">规模 大→小</option>
                     <option value="scale_asc">规模 小→大</option>
                     <option value="code_asc">代码 升序</option>
+                    <option value="code_desc">代码 降序</option>
                     <option value="name_asc">名称 升序</option>
+                    <option value="name_desc">名称 降序</option>
                   </select>
                 </>
               ) : (
@@ -446,6 +455,7 @@ export default function App() {
                     <Search size={14} aria-hidden="true" />
                     <input value={searchDraft.query} onChange={(event) => setSearchDraft({ ...searchDraft, query: event.target.value })} placeholder="搜索全库评论的标题、正文或作者" aria-label="搜索全库评论" />
                   </form>
+                  <span className="toolbar-break" aria-hidden="true" />
                   <select className="select" aria-label="评论排序" value={searchDraft.sort} onChange={(event) => applySearchFilters({ ...searchDraft, sort: event.target.value })}>
                     <option value="newest">最新发帖</option>
                     <option value="oldest">最早发帖</option>
@@ -555,6 +565,7 @@ export default function App() {
           form={syncForm}
           activeFundCode={selectedCode}
           submitting={syncSubmitting}
+          runActive={Boolean(activeRun)}
           onChange={setSyncForm}
           onClose={() => setSyncOpen(false)}
           onSubmit={submitSync}

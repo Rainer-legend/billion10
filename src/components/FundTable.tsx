@@ -23,7 +23,7 @@ export function FundTable({ funds, selectedCode, sort, order, onSort, onSelect }
         <tr>
           <th><SortHeader label="代码" active={sort === 'code'} order={order} onClick={() => onSort('code')} /></th>
           <th>基金名称</th>
-          <th className="num"><SortHeader label="最新规模（亿元）" active={sort === 'scale'} order={order} onClick={() => onSort('scale')} /></th>
+          <th className="num"><SortHeader label="最新规模（亿元）" shortLabel="规模(亿)" active={sort === 'scale'} order={order} onClick={() => onSort('scale')} /></th>
           <th className="num"><SortHeader label="本地评论" active={sort === 'comments'} order={order} onClick={() => onSort('comments')} /></th>
           <th><SortHeader label="最近评论" active={sort === 'recent'} order={order} onClick={() => onSort('recent')} /></th>
           <th>历史采集</th>
@@ -60,10 +60,10 @@ export function FundTable({ funds, selectedCode, sort, order, onSort, onSelect }
   );
 }
 
-function SortHeader({ label, active, order, onClick }: { label: string; active: boolean; order: string; onClick: () => void }) {
+function SortHeader({ label, shortLabel, active, order, onClick }: { label: string; shortLabel?: string; active: boolean; order: string; onClick: () => void }) {
   return (
     <button className={active ? 'th-sort active' : 'th-sort'} onClick={onClick} aria-label={'按' + label + '排序'}>
-      {label}
+      {shortLabel ? <><span className="label-full">{label}</span><span className="label-short">{shortLabel}</span></> : label}
       {active && (order === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
     </button>
   );

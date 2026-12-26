@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Play, X } from 'lucide-react';
+import { CircleAlert, Play, X } from 'lucide-react';
 
 export interface SyncForm {
   mode: 'latest' | 'backfill' | 'funds';
@@ -13,6 +13,7 @@ interface SyncModalProps {
   form: SyncForm;
   activeFundCode: string | null;
   submitting: boolean;
+  runActive: boolean;
   onChange: (form: SyncForm) => void;
   onClose: () => void;
   onSubmit: (event: FormEvent) => void;
@@ -24,7 +25,7 @@ const MODES = [
   ['funds', '更新基金名单', '重新筛选规模大于 10 亿元的基金并补齐档案'],
 ] as const;
 
-export function SyncModal({ form, activeFundCode, submitting, onChange, onClose, onSubmit }: SyncModalProps) {
+export function SyncModal({ form, activeFundCode, submitting, runActive, onChange, onClose, onSubmit }: SyncModalProps) {
   const currentDisabled = form.mode !== 'funds' && form.scope === 'current' && !activeFundCode;
   return (
     <div className="modal-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -87,9 +88,13 @@ export function SyncModal({ form, activeFundCode, submitting, onChange, onClose,
             </>
           )}
 
+          {runActive && (
+            <p className="modal-note"><CircleAlert size={14} aria-hidden="true" />已有采集任务在运行，请等它结束或先停止后再新建。</p>
+          )}
+
           <div className="modal-actions">
             <button type="button" className="btn" onClick={onClose}>取消</button>
-            <button type="submit" className="btn btn-primary" disabled={submitting || currentDisabled}>
+            <button type="submit" className="btn btn-primary" disabled={submitting || currentDisabled || runActive}>
               <Play size={14} />{submitting ? '正在创建…' : '开始采集'}
             </button>
           </div>
