@@ -7,6 +7,7 @@ import {
   fundSourceUrl,
   postSourceUrl,
 } from './sources.mjs';
+import { syncDatabaseToGit } from './db-git-sync.mjs';
 
 let activeSync = null;
 
@@ -58,6 +59,7 @@ export async function executeSync(store, runId, rawConfig, state = { runId, canc
         ? run.message
         : `任务完成。新增 ${run.new_posts} 条主题、${run.new_replies} 条回复，记录 ${run.error_count} 个错误。`;
     store.updateRun(runId, { status, finished_at: store.now(), current_fund_code: null, current_page: null, message });
+    await syncDatabaseToGit(store.databasePath);
   }
   return store.getRun(runId);
 }
@@ -251,7 +253,9 @@ export async function refreshPostDetail(store, postId) {
   const post = store.db.prepare('SELECT post_id FROM posts WHERE post_id=?').get(postId);
   if (!post) throw new Error('评论不存在。');
   const runId = null;
-  return fetchAndStoreDetail(store, runId, postId);
+  const result = await fetchAndStoreDetail(store, runId, postId);
+  await syncDatabaseToGit(store.databasePath);
+  return result;
 }
 
 async function fetchAndStoreDetail(store, runId, postId) {

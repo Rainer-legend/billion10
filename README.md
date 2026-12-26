@@ -33,6 +33,8 @@ npm run preview -- --host 127.0.0.1 --port 7100
 
 可通过环境变量 `FUND_DB_PATH` 指定另一个数据库文件。SQLite 使用 WAL 模式，并使用 trigram FTS5 全文索引；短关键词自动退回模糊匹配。
 
+每次采集任务结束（含手动停止、暂停、失败时已写入的数据）或单条评论详情刷新后，会自动通过 `VACUUM INTO` 导出一致性快照，只提交 `data/fund-comments.sqlite`（`-wal` / `-shm` 临时文件已忽略）并推送到 `origin` 当前分支；`-wal` 中的未落盘数据已包含在快照内。设置 `FUND_DB_GIT_SYNC=0` 可关闭该行为。注意 SQLite 二进制每次提交都会让 Git 历史增长约一个库文件大小。
+
 ## 手动更新
 
 界面右上角“手动更新”支持：
@@ -81,4 +83,4 @@ node --check server/index.mjs
 node --check server/sync.mjs
 ```
 
-主要代码：`server/`（API、SQLite、采集器）、`src/App.tsx`（工作台）、`src/App.css`（响应式样式）。
+主要代码：`server/`（API、SQLite、采集器）、`src/App.tsx`（页面状态与布局）、`src/components/`（基金表格、右侧评论面板、评论正文、同步弹窗等）、`src/App.css`（报表风格样式）。
