@@ -1,0 +1,158 @@
+{
+  "retrieved_at": "2026-12-26T11:31:19.184Z",
+  "url": "https://fundmobapi.eastmoney.com/FundMNewApi/FundMNRank?FundType=0&SortColumn=ENDNAV&Sort=asc&pageIndex=1&pageSize=30&plat=Android&appType=ttjj&product=EFund&Version=1&deviceid=local-comment-archive&ENDNAV=3%2C4%2C5",
+  "total_funds": 4217,
+  "strict_threshold_yuan": 1000000000,
+  "first_page": [
+    {
+      "code": "006281",
+      "name": "万家人工智能混合A",
+      "scale_yuan": 1000150482.23
+    },
+    {
+      "code": "000329",
+      "name": "鹏华丰饶定开债",
+      "scale_yuan": 1000472637.63
+    },
+    {
+      "code": "003839",
+      "name": "易方达瑞通混合A",
+      "scale_yuan": 1001054134.96
+    },
+    {
+      "code": "001371",
+      "name": "富国沪港深价值精选灵活配置混合A",
+      "scale_yuan": 1001256857.51
+    },
+    {
+      "code": "014345",
+      "name": "鹏华中证500指数增强C",
+      "scale_yuan": 1001283479.7
+    },
+    {
+      "code": "005461",
+      "name": "南方希元可转债债券A",
+      "scale_yuan": 1001369413.98
+    },
+    {
+      "code": "022639",
+      "name": "太平恒庆利率债A",
+      "scale_yuan": 1001994843.46
+    },
+    {
+      "code": "006411",
+      "name": "中加颐智纯债债券",
+      "scale_yuan": 1002469139.65
+    },
+    {
+      "code": "022041",
+      "name": "创金合信润业央企债主题三个月定开债券A",
+      "scale_yuan": 1003042255.13
+    },
+    {
+      "code": "017560",
+      "name": "华安上证科创板芯片ETF发起式联接C",
+      "scale_yuan": 1003306479.52
+    },
+    {
+      "code": "028274",
+      "name": "诺安瑞祥90天持有债券A",
+      "scale_yuan": 1003341926.2
+    },
+    {
+      "code": "018697",
+      "name": "尚正臻元债券",
+      "scale_yuan": 1003601072.32
+    },
+    {
+      "code": "026286",
+      "name": "华宝优势产业混合A",
+      "scale_yuan": 1003674230.18
+    },
+    {
+      "code": "007220",
+      "name": "天弘华享三个月定开债",
+      "scale_yuan": 1003737997.18
+    },
+    {
+      "code": "002265",
+      "name": "鑫元兴利定期开放债",
+      "scale_yuan": 1004397605.91
+    },
+    {
+      "code": "018972",
+      "name": "富国致弘量化选股股票C",
+      "scale_yuan": 1004468913.69
+    },
+    {
+      "code": "009812",
+      "name": "易方达悦兴一年持有期混合A",
+      "scale_yuan": 1004895395.87
+    },
+    {
+      "code": "018407",
+      "name": "博时富耀一年定开债发起式",
+      "scale_yuan": 1004956059.8
+    },
+    {
+      "code": "014284",
+      "name": "鑫元皓利一年定期开放债券",
+      "scale_yuan": 1005525292.06
+    },
+    {
+      "code": "008818",
+      "name": "汇安恒鑫12个月定开纯债债券",
+      "scale_yuan": 1006075523.31
+    },
+    {
+      "code": "005971",
+      "name": "平安惠锦纯债A",
+      "scale_yuan": 1006622630.4
+    },
+    {
+      "code": "013689",
+      "name": "湘财久盛39个月定期开放债券A",
+      "scale_yuan": 1006740031.08
+    },
+    {
+      "code": "021229",
+      "name": "国联安中债0-3年政金债指数A",
+      "scale_yuan": 1007221584.83
+    },
+    {
+      "code": "001204",
+      "name": "东方红稳健精选混合C",
+      "scale_yuan": 1007283743.65
+    },
+    {
+      "code": "000497",
+      "name": "财通纯债债券A",
+      "scale_yuan": 1007457099.76
+    },
+    {
+      "code": "006188",
+      "name": "华泰保兴尊颐定开",
+      "scale_yuan": 1007702244.81
+    },
+    {
+      "code": "004232",
+      "name": "中欧价值发现混合C",
+      "scale_yuan": 1007822200.65
+    },
+    {
+      "code": "016419",
+      "name": "国泰安璟债券A",
+      "scale_yuan": 1007991820.45
+    },
+    {
+      "code": "005709",
+      "name": "华安鼎益债券A",
+      "scale_yuan": 1008116246.04
+    },
+    {
+      "code": "017972",
+      "name": "摩根海外稳健配置混合(QDII-FOF)美元现钞",
+      "scale_yuan": 1008444120.5
+    }
+  ]
+}

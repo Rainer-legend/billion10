@@ -1,0 +1,15 @@
+{
+  "retrieved_at": "2026-12-26T11:35:17.202Z",
+  "database": "data/fund-comments.sqlite",
+  "fund_count": 4217,
+  "post_count": 421,
+  "detailed_post_count": 395,
+  "reply_count": 113,
+  "collected_fund_count": 11,
+  "fund_110022": {
+    "scale_yuan": 10108528770.35,
+    "remote_count": 168758,
+    "post_count": 92,
+    "next_page": 3
+  }
+}

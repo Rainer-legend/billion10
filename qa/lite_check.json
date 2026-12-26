@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "hard_fidelity_fail": false,
+  "numbers_lost": [],
+  "numbers_added": [],
+  "protected_terms_lost": [],
+  "length_ratio": 1.0,
+  "remaining_must_rewrite": [],
+  "review_only_count": 1
+}

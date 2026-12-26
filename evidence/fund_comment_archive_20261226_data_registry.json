@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "scope": "fund_comment_archive",
+    "project": "基金评论档案",
+    "created": "2026-12-26",
+    "last_validated": "2026-12-26T19:31:29+08:00",
+    "schema_version": "dr-1.0",
+    "producer": "fund-comment-archive",
+    "staleness_overrides": {}
+  },
+  "data_points": [
+    {
+      "id": "eligible_fund_count",
+      "value": "4217",
+      "label": "严格大于10亿元的基金数",
+      "tier": "T2",
+      "source_type": "api",
+      "sources": [
+        "[本地SQLite] 对已公开采集内容汇总"
+      ],
+      "locator": {
+        "kind": "json_path",
+        "file": "evidence/archive-summary.json",
+        "sha256": "01edb31d9c9e9a5dd8479ec088157cdfe2e4b6d52c4bd894565616751d1411ca",
+        "raw": "4217",
+        "path": "fund_count"
+      },
+      "as_of": "2026-12-26",
+      "retrieved_at": "2026-12-26T19:31:29+08:00",
+      "category": "default",
+      "caliber": {
+        "unit": "家"
+      },
+      "derived": false,
+      "used_in": [
+        "应用概览",
+        "交付说明"
+      ],
+      "status": "recorded",
+      "notes": "记录条数或只数，非货币计数。"
+    },
+    {
+      "id": "local_post_count",
+      "value": "421",
+      "label": "本地主题记录数",
+      "tier": "T2",
+      "source_type": "api",
+      "sources": [
+        "[本地SQLite] 对已公开采集内容汇总"
+      ],
+      "locator": {
+        "kind": "json_path",
+        "file": "evidence/archive-summary.json",
+        "sha256": "01edb31d9c9e9a5dd8479ec088157cdfe2e4b6d52c4bd894565616751d1411ca",
+        "raw": "421",
+        "path": "post_count"
+      },
+      "as_of": "2026-12-26",
+      "retrieved_at": "2026-12-26T19:31:29+08:00",
+      "category": "default",
+      "caliber": {
+        "unit": "1"
+      },
+      "derived": false,
+      "used_in": [
+        "应用概览",
+        "交付说明"
+      ],
+      "status": "recorded",
+      "notes": "记录条数或只数，非货币计数。"
+    },
+    {
+      "id": "local_detailed_post_count",
+      "value": "395",
+      "label": "已读取详情的本地主题数",
+      "tier": "T2",
+      "source_type": "api",
+      "sources": [
+        "[本地SQLite] 对已公开采集内容汇总"
+      ],
+      "locator": {
+        "kind": "json_path",
+        "file": "evidence/archive-summary.json",
+        "sha256": "01edb31d9c9e9a5dd8479ec088157cdfe2e4b6d52c4bd894565616751d1411ca",
+        "raw": "395",
+        "path": "detailed_post_count"
+      },
+      "as_of": "2026-12-26",
+      "retrieved_at": "2026-12-26T19:31:29+08:00",
+      "category": "default",
+      "caliber": {
+        "unit": "1"
+      },
+      "derived": false,
+      "used_in": [
+        "应用概览",
+        "交付说明"
+      ],
+      "status": "recorded",
+      "notes": "记录条数或只数，非货币计数。"
+    },
+    {
+      "id": "local_reply_count",
+      "value": "113",
+      "label": "本地回复记录数",
+      "tier": "T2",
+      "source_type": "api",
+      "sources": [
+        "[本地SQLite] 对已公开采集内容汇总"
+      ],
+      "locator": {
+        "kind": "json_path",
+        "file": "evidence/archive-summary.json",
+        "sha256": "01edb31d9c9e9a5dd8479ec088157cdfe2e4b6d52c4bd894565616751d1411ca",
+        "raw": "113",
+        "path": "reply_count"
+      },
+      "as_of": "2026-12-26",
+      "retrieved_at": "2026-12-26T19:31:29+08:00",
+      "category": "default",
+      "caliber": {
+        "unit": "1"
+      },
+      "derived": false,
+      "used_in": [
+        "应用概览",
+        "交付说明"
+      ],
+      "status": "recorded",
+      "notes": "记录条数或只数，非货币计数。"
+    },
+    {
+      "id": "fund_110022_scale",
+      "value": "10108528770.35 元",
+      "label": "110022最新净资产原值",
+      "tier": "T2",
+      "source_type": "api",
+      "sources": [
+        "[本地SQLite] 对已公开采集内容汇总"
+      ],
+      "locator": {
+        "kind": "json_path",
+        "file": "evidence/archive-summary.json",
+        "sha256": "01edb31d9c9e9a5dd8479ec088157cdfe2e4b6d52c4bd894565616751d1411ca",
+        "raw": "10108528770.35",
+        "path": "fund_110022.scale_yuan"
+      },
+      "as_of": "2026-12-26",
+      "retrieved_at": "2026-12-26T19:31:29+08:00",
+      "category": "default",
+      "caliber": {
+        "unit": "元",
+        "currency": "CNY"
+      },
+      "derived": false,
+      "used_in": [
+        "应用概览",
+        "交付说明"
+      ],
+      "status": "recorded",
+      "notes": "规模原值，严格筛选大于10亿元；报告期需以基金档案为准。"
+    },
+    {
+      "id": "fund_110022_remote_count",
+      "value": "168758",
+      "label": "110022源站列表标记总数",
+      "tier": "T2",
+      "source_type": "api",
+      "sources": [
+        "[本地SQLite] 对已公开采集内容汇总"
+      ],
+      "locator": {
+        "kind": "json_path",
+        "file": "evidence/archive-summary.json",
+        "sha256": "01edb31d9c9e9a5dd8479ec088157cdfe2e4b6d52c4bd894565616751d1411ca",
+        "raw": "168758",
+        "path": "fund_110022.remote_count"
+      },
+      "as_of": "2026-12-26",
+      "retrieved_at": "2026-12-26T19:31:29+08:00",
+      "category": "default",
+      "caliber": {
+        "unit": "1"
+      },
+      "derived": false,
+      "used_in": [
+        "应用概览",
+        "交付说明"
+      ],
+      "status": "recorded",
+      "notes": "记录条数或只数，非货币计数。"
+    }
+  ],
+  "dependency_graph": {},
+  "math_checks": []
+}
