@@ -27,6 +27,7 @@ export interface Overview {
   replies: number;
   detailedPosts: number;
   completedFunds: number;
+  fundsWithPosts: number;
   latestPostAt?: string;
   lastRun?: SyncRun;
   activeRun?: SyncRun;
@@ -72,6 +73,7 @@ export interface Post {
   last_fetched_at?: string;
   detail_fetched_at?: string;
   funds?: string;
+  fund_codes?: string;
 }
 
 export interface Reply {

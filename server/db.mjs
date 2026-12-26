@@ -186,6 +186,7 @@ export class ArchiveStore {
       replies: scalar('SELECT COUNT(*) AS n FROM replies'),
       detailedPosts: scalar('SELECT COUNT(*) AS n FROM posts WHERE detail_fetched_at IS NOT NULL'),
       completedFunds: scalar('SELECT COUNT(*) AS n FROM crawl_checkpoints WHERE backfill_complete=1'),
+      fundsWithPosts: scalar('SELECT COUNT(DISTINCT fund_code) AS n FROM fund_posts'),
       latestPostAt: this.db.prepare('SELECT MAX(published_at) AS value FROM posts').get().value,
       lastRun,
       activeRun,
@@ -194,14 +195,20 @@ export class ArchiveStore {
     };
   }
 
-  listFunds({ query = '', page = 1, pageSize = 30, sort = 'scale', order = 'desc' } = {}) {
+  listFunds({ query = '', page = 1, pageSize = 30, sort = 'scale', order = 'desc', posts = '' } = {}) {
     page = clampInt(page, 1, 100000, 1);
     pageSize = clampInt(pageSize, 10, 100, 30);
     const sortColumns = { scale: 'f.scale_yuan', comments: 'post_count', recent: 'latest_post_at', name: 'f.name', code: 'f.code' };
     const sortColumn = sortColumns[sort] || sortColumns.scale;
     const direction = order === 'asc' ? 'ASC' : 'DESC';
-    const where = query ? 'WHERE f.eligible=1 AND (f.code LIKE ? OR f.name LIKE ? OR f.company LIKE ?)' : 'WHERE f.eligible=1';
-    const params = query ? [`%${query}%`, `%${query}%`, `%${query}%`] : [];
+    const conditions = ['f.eligible=1'];
+    const params = [];
+    if (query) {
+      conditions.push('(f.code LIKE ? OR f.name LIKE ? OR f.company LIKE ?)');
+      params.push(`%${query}%`, `%${query}%`, `%${query}%`);
+    }
+    if (posts === '1') conditions.push('EXISTS (SELECT 1 FROM fund_posts fp_has WHERE fp_has.fund_code=f.code)');
+    const where = `WHERE ${conditions.join(' AND ')}`;
     const stats = `LEFT JOIN (
       SELECT fp.fund_code, COUNT(*) AS post_count, MAX(p.published_at) AS latest_post_at
       FROM fund_posts fp JOIN posts p ON p.post_id=fp.post_id GROUP BY fp.fund_code
@@ -263,7 +270,8 @@ export class ArchiveStore {
     const items = this.db.prepare(`
       SELECT p.post_id,p.title,p.content,p.author_name,p.source_bar_code,p.source_bar_name,
         p.published_at,p.read_count,p.reply_count,p.source_url,p.detail_fetched_at,
-        (SELECT GROUP_CONCAT(f.code || ' ' || f.name, '、') FROM fund_posts fp JOIN funds f ON f.code=fp.fund_code WHERE fp.post_id=p.post_id) AS funds
+        (SELECT GROUP_CONCAT(f.code || ' ' || f.name, '、') FROM fund_posts fp JOIN funds f ON f.code=fp.fund_code WHERE fp.post_id=p.post_id) AS funds,
+        (SELECT GROUP_CONCAT(fp.fund_code) FROM fund_posts fp WHERE fp.post_id=p.post_id) AS fund_codes
       ${base} ORDER BY ${orderBy} LIMIT ? OFFSET ?
     `).all(...params, pageSize, (page - 1) * pageSize);
     return { items, total, page, pageSize };

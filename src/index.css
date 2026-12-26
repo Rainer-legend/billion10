@@ -3,48 +3,51 @@
 @tailwind utilities;
 
 :root {
-  --paper: oklch(0.975 0.004 95);
-  --paper-deep: oklch(0.948 0.004 95);
-  --ink: oklch(0.21 0.008 80);
-  --ink-soft: oklch(0.43 0.008 80);
-  --ink-faint: oklch(0.56 0.006 80);
-  --line: oklch(0.84 0.006 90);
-  --line-strong: oklch(0.29 0.008 80);
-  --accent: oklch(0.43 0.13 28);
-  --accent-hover: oklch(0.36 0.11 28);
-  --on-accent: oklch(0.985 0.003 95);
-  --success: oklch(0.43 0.07 145);
-  --warning: oklch(0.48 0.1 65);
-  --font-sans: "Arial Narrow", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
-  --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", monospace;
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --surface-2: #f7f9fb;
+  --surface-3: #eef1f5;
+  --ink: #17202e;
+  --ink-2: #4b586b;
+  --ink-3: #8491a3;
+  --line: #e3e7ed;
+  --line-2: #ccd3dd;
+  --accent: #1d4f91;
+  --accent-2: #163f73;
+  --accent-soft: #eaf1fa;
+  --positive: #1d7a55;
+  --warning: #a3680f;
+  --negative: #b4362b;
+  --radius: 2px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 * { box-sizing: border-box; }
-html { min-width: 320px; background: var(--paper); color-scheme: light; }
+html { min-width: 320px; background: var(--bg); color-scheme: light; }
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100dvh;
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 button, input, select { font: inherit; }
-button, a, input, select { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
 a { color: inherit; }
 button:not(:disabled), select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled) { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: 0.48; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-::selection { background: var(--ink); color: var(--paper); }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: var(--paper); }
-::-webkit-scrollbar-thumb { background: var(--ink); border: 2px solid var(--paper); }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent); color: #fff; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c3cad5; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #a9b3c1; }
 #root { min-height: 100dvh; }
 
 @media (prefers-reduced-motion: reduce) {
