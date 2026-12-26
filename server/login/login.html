@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2f6fa">
+    <title>登录 · 基金评论档案</title>
+    <link rel="stylesheet" href="/login/style.css">
+    <script src="/login/form.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="29" height="29">
+          <path d="M3 8v-1l9-4 9 4v1zM5 11v6m4.7-6v6m4.6-6v6m4.7-6v6M3 20h18"/>
+        </svg>
+      </div>
+      <h1>基金评论档案</h1>
+      <p class="intro">登录后查看基金与评论</p>
+      <form method="post" action="/api/login">
+        <label for="username">用户名</label>
+        <div class="field">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+          <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="请输入用户名" required maxlength="32">
+        </div>
+        <label for="password">密码</label>
+        <div class="field">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 7v-3"/></svg>
+          <input id="password" type="password" name="password" autocomplete="current-password" placeholder="请输入密码" required maxlength="72">
+          <button type="button" id="toggle" aria-label="显示密码" aria-controls="password">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+              <path id="slash" d="M3 3l18 18"/>
+            </svg>
+          </button>
+        </div>
+        <p id="error" role="alert"></p>
+        <button id="submit" type="submit">登录</button>
+      </form>
+    </main>
+  </body>
+</html>

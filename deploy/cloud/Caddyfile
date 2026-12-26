@@ -1,0 +1,19 @@
+{
+	admin off
+}
+
+{$FUND_SITE} {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Cache-Control "private, no-store"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+	}
+	encode zstd gzip
+	reverse_proxy unix//run/billion10/http.sock {
+		header_up -Authorization
+		header_up -X-Billion10-User
+		header_up X-Real-IP {remote_host}
+		header_down -Cache-Control
+	}
+}

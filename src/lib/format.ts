@@ -1,4 +1,4 @@
-import type { Fund, SyncRun } from './api';
+import type { Fund, Post, SyncRun } from './api';
 
 export type Tone = 'complete' | 'active' | 'pending' | 'warning' | 'error';
 
@@ -42,7 +42,15 @@ export function formatLocalTime(value?: string | null): string {
     : date.toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
+export function postLabel(post: Post): string {
+  if (post.quality === 'blocked') return '验证页';
+  if (post.quality === 'empty') return '空正文';
+  if (post.quality === 'pending') return '仅列表';
+  return '';
+}
+
 export function modeLabel(mode: SyncRun['mode']): string {
+  if (mode === 'repair') return '补采原帖';
   return mode === 'latest' ? '追加最新' : mode === 'backfill' ? '续传历史' : '更新基金名单';
 }
 
@@ -54,6 +62,7 @@ export function runStatusLabel(status: SyncRun['status']): string {
     cancelled: '已停止',
     failed: '失败',
     paused: '已暂停',
+    partial: '部分完成',
     interrupted: '已中断',
   };
   return labels[status];
@@ -68,7 +77,7 @@ export function runStatusTone(status: SyncRun['status']): Tone {
 
 export function crawlStatus(fund: Fund): { label: string; tone: Tone } {
   if (fund.last_error) return { label: '上次采集报错', tone: 'error' };
-  if (fund.backfill_complete) return { label: '已采到末尾', tone: 'complete' };
+  if (fund.backfill_complete) return { label: '列表已到末页', tone: 'complete' };
   if (fund.last_synced_at) return { label: '断点第 ' + (fund.next_page || 1) + ' 页', tone: 'active' };
   return { label: '未采集', tone: 'pending' };
 }

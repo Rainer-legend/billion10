@@ -1,0 +1,53 @@
+services:
+  app:
+    image: billion10-app:${B10_TAG:?请用 deploy.sh 启动}
+    platform: linux/${B10_ARCH:?}
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      FUND_CLOUD_ORIGIN: ${B10_ORIGIN:?}
+    volumes:
+      - archive:/data
+      - socket:/run/billion10
+      - ./.billion10/auth:/etc/billion10:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('node:http').get({socketPath:'/run/billion10/http.sock',path:'/api/health'},r=>process.exit(r.statusCode===200?0:1))"
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    logging: &log
+      driver: local
+
+  gateway:
+    image: billion10-gateway:${B10_TAG:?}
+    platform: linux/${B10_ARCH:?}
+    pull_policy: never
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    environment:
+      FUND_SITE: ${B10_SITE:?}
+    ports:
+      - "${B10_HTTP:?}:80"
+      - "${B10_HTTPS:?}:443"
+    volumes:
+      - socket:/run/billion10:ro
+      - certificates:/data
+      - config:/config
+    logging: *log
+
+volumes:
+  archive:
+  socket:
+  certificates:
+  config:

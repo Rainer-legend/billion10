@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let queue = Promise.resolve();
 
 export function syncDatabaseToGit(databasePath) {
+  if (process.env.FUND_SOURCE_DIR && process.env.FUND_DB_GIT_SYNC !== '1') return Promise.resolve(false);
   if (process.env.FUND_DB_GIT_SYNC === '0') return Promise.resolve(false);
   const task = queue.then(() => runSync(databasePath)).catch((error) => {
     console.warn(`[db-git-sync] 数据库同步到 Git 失败：${error.message}`);

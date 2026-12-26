@@ -10,7 +10,7 @@ export function RunsTable({ runs }: { runs: SyncRun[] }) {
           <th>任务类型</th>
           <th>状态</th>
           <th>进度说明</th>
-          <th className="num">基金</th>
+          <th className="num">处理进度</th>
           <th className="num">新主题</th>
           <th className="num">新回复</th>
           <th className="num">错误</th>
@@ -30,7 +30,7 @@ export function RunsTable({ runs }: { runs: SyncRun[] }) {
               {run.message || '—'}
               {run.last_error && <small className="block error-text">{run.last_error}</small>}
             </td>
-            <td className="num">{run.processed_funds}/{run.total_funds || '—'}</td>
+            <td className="num">{run.processed_funds}/{run.total_funds}{run.mode === 'repair' ? ' 条' : ' 只'}</td>
             <td className="num">{run.new_posts}</td>
             <td className="num">{run.new_replies}</td>
             <td className="num">{run.error_count ? <span className="error-text">{run.error_count}</span> : 0}</td>

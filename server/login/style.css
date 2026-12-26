@@ -1,0 +1,49 @@
+* { box-sizing: border-box; }
+body {
+  min-height: 100vh; min-height: 100dvh; margin: 0; padding: 32px 18px;
+  display: grid; place-items: center;
+  color: #173454; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: url('/login/lines.svg') center 59% / 100% auto no-repeat,
+    radial-gradient(ellipse at 50% 38%, #fff 0%, #f0f6fc 60%, #e2ebf5 100%);
+}
+main {
+  width: min(412px, 100%); padding: 40px 42px 44px;
+  background: #fff; border: 1px solid #dce6f0; border-radius: 16px;
+  box-shadow: 0 22px 60px -24px #22446638, 0 3px 8px #20375906;
+}
+svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mark {
+  width: 52px; height: 52px; display: grid; place-items: center; margin: auto;
+  border-radius: 13px; color: white; background: linear-gradient(145deg, #3d75a5, #173a61);
+  box-shadow: inset 0 1px 1px #ffffff50, 0 4px 9px #16395a20;
+}
+h1 { margin: 16px 0 4px; text-align: center; font-size: 24px; letter-spacing: .05em; font-weight: 650; }
+.intro { margin: 0 0 29px; text-align: center; color: #60748a; }
+label { display: block; margin: 19px 0 7px; font-weight: 550; }
+.field {
+  display: flex; align-items: center; gap: 10px; padding-left: 13px;
+  color: #71849a; border: 1px solid #cdd9e5; border-radius: 7px;
+}
+.field:focus-within { color: #205793; border-color: #3873ac; box-shadow: 0 0 0 3px #3873ac18; }
+.field:has([aria-invalid="true"]) { border-color: #b44141; }
+.field svg { width: 18px; height: 18px; }
+input, button { font: inherit; border: 0; background: transparent; color: inherit; }
+input { width: 100%; min-width: 0; height: 44px; padding: 0 6px 0 0; color: #152d46; outline: none; }
+input::placeholder { color: #8595a7; }
+button { cursor: pointer; }
+button:focus-visible { outline: 3px solid #3973ae; outline-offset: 2px; }
+#toggle { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 6px; }
+#toggle:hover { color: #163f73; }
+#password[type="password"] + button #slash { display: none; }
+#error { min-height: 28px; margin: 0; padding-top: 4px; font-size: 13px; color: #ad3133; }
+#submit {
+  display: block; height: 46px; width: 100%; border-radius: 7px;
+  background: #1d4f91; color: #fff; font-size: 16px; font-weight: 600; letter-spacing: .12em; text-indent: .12em;
+}
+#submit:hover { background: #163f73; }
+#submit:disabled { opacity: .7; cursor: wait; }
+@media (max-width: 520px) {
+  body { background-size: 230% auto, cover; }
+  main { padding: 32px 25px; }
+  input { font-size: 16px; }
+}
