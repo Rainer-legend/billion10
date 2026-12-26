@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { CircleAlert, ExternalLink, MessageSquareText, Play, Search, X } from 'lucide-react';
 import type { Fund, Page, Post, PostDetail } from '../lib/api';
 import { crawlStatus, datePart, formatInteger, formatYi, shortDateTime } from '../lib/format';
@@ -197,34 +197,33 @@ export function FundPanel(props: FundPanelProps) {
                 <tbody>
                   {posts.items.map((post) => {
                     const expanded = post.post_id === expandedPostId;
-                    return (
-                      <Fragment key={post.post_id}>
-                        <tr className={expanded ? 'selected' : undefined} onClick={() => onTogglePost(post.post_id)}>
-                          <td className="num muted">{shortDateTime(post.published_at)}</td>
-                          <td>
-                            <div className="cell-flex">
-                              <button
-                                className="cell-button"
-                                title={post.title}
-                                aria-expanded={expanded}
-                                onClick={(event) => { event.stopPropagation(); onTogglePost(post.post_id); }}
-                              >
-                                {post.title}
-                              </button>
-                              {!post.detail_fetched_at && <span className="tag">仅列表</span>}
-                            </div>
-                          </td>
-                          <td className="ellipsis" title={post.author_name}>{post.author_name || '匿名用户'}</td>
-                          <td className="num">{formatInteger(post.reply_count)}</td>
-                          <td className="num muted">{formatInteger(post.read_count)}</td>
+                    // 用带 key 的数组代替 Fragment：开发插件会给 Fragment 注入额外属性并触发 React 警告。
+                    return [
+                      <tr key={post.post_id} className={expanded ? 'selected' : undefined} onClick={() => onTogglePost(post.post_id)}>
+                        <td className="num muted">{shortDateTime(post.published_at)}</td>
+                        <td>
+                          <div className="cell-flex">
+                            <button
+                              className="cell-button"
+                              title={post.title}
+                              aria-expanded={expanded}
+                              onClick={(event) => { event.stopPropagation(); onTogglePost(post.post_id); }}
+                            >
+                              {post.title}
+                            </button>
+                            {!post.detail_fetched_at && <span className="tag">仅列表</span>}
+                          </div>
+                        </td>
+                        <td className="ellipsis" title={post.author_name}>{post.author_name || '匿名用户'}</td>
+                        <td className="num">{formatInteger(post.reply_count)}</td>
+                        <td className="num muted">{formatInteger(post.read_count)}</td>
+                      </tr>,
+                      expanded ? (
+                        <tr key={post.post_id + '-detail'} className="detail-row">
+                          <td colSpan={5}><PostDetailCard {...detailProps} /></td>
                         </tr>
-                        {expanded && (
-                          <tr className="detail-row">
-                            <td colSpan={5}><PostDetailCard {...detailProps} /></td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
+                      ) : null,
+                    ];
                   })}
                 </tbody>
               </table>
