@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 550" fill="none">
+  <defs>
+    <path id="curve" d="M-40 280C177 90 322 175 533 281S888 460 1128 294 1375 127 1490 194"/>
+    <g id="ribbon">
+      <use href="#curve"/>
+      <use href="#curve" transform="translate(0 7) skewY(-.55)"/>
+      <use href="#curve" transform="translate(0 14) skewY(-1.1)"/>
+      <use href="#curve" transform="translate(0 21) skewY(-1.65)"/>
+      <use href="#curve" transform="translate(0 28) skewY(-2.2)"/>
+    </g>
+  </defs>
+  <g stroke="#3b709f" stroke-width=".8" opacity=".17">
+    <use href="#ribbon" transform="translate(0 -70) skewY(5.5)"/>
+    <use href="#ribbon" transform="translate(0 -35) skewY(2.75)"/>
+    <use href="#ribbon"/>
+    <use href="#ribbon" transform="translate(0 35) skewY(-2.75)"/>
+    <use href="#ribbon" transform="translate(0 70) skewY(-5.5)"/>
+  </g>
+  <path d="M-10 168C253 388 384 117 676 200S1032 418 1450 199" stroke="#b38e53" stroke-opacity=".4"/>
+</svg>

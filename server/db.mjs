@@ -4,12 +4,47 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const defaultPath = path.resolve(here, '../data/fund-comments.sqlite');
+export const defaultPath = path.resolve(here, '../data/fund-comments.sqlite');
+
+// 读时判定旧数据，时间戳本身不作成功凭据。列表、报表和补采共用同一口径。
+const bodySql = "length(trim(p.content, char(9,10,13,32,160,12288))) > 0";
+export const repliesSql = "(SELECT COUNT(*) FROM replies r WHERE r.post_id=p.post_id AND length(trim(r.content, char(9,10,13,32,160,12288))) > 0)";
+export const qualitySql = `CASE
+  WHEN trim(p.title) IN ('身份核实','安全验证','访问验证','请先登录','人机验证') OR trim(p.content) IN ('身份核实','安全验证','请先登录') THEN 'blocked'
+  WHEN p.detail_fetched_at IS NULL THEN 'pending'
+  WHEN NOT (${bodySql}) THEN 'empty'
+  ELSE 'ready' END`;
+
+export function qualityCounts(db, fundCode = '') {
+  const counts = { ready: 0, blocked: 0, empty: 0, pending: 0 };
+  const join = fundCode ? 'JOIN fund_posts fp ON fp.post_id=p.post_id AND fp.fund_code=?' : '';
+  const rows = db.prepare(`SELECT ${qualitySql} AS quality, COUNT(*) AS n FROM posts p ${join} GROUP BY quality`)
+    .all(...(fundCode ? [fundCode] : []));
+  for (const { quality, n } of rows) counts[quality] = n;
+  const { mismatch } = db.prepare(`SELECT COUNT(*) AS mismatch FROM posts p ${join} WHERE p.reply_count <> ${repliesSql}`)
+    .get(...(fundCode ? [fundCode] : []));
+  return { ...counts, mismatch, toRepair: counts.blocked + counts.empty + counts.pending };
+}
+
+export function repairCandidates(db, fundCode, limit, from = '') {
+  // 将前一批失败的记录排到未尝试的记录之后，避免单条坏数据阻塞后续批次。
+  const filters = [];
+  const params = [];
+  if (fundCode) { filters.push('AND fp.fund_code=?'); params.push(fundCode); }
+  if (from) { filters.push('AND p.published_at>=?'); params.push(from); }
+  return db.prepare(`
+    SELECT p.post_id,p.source_url, MIN(fp.fund_code) AS fund_code
+    FROM posts p JOIN fund_posts fp ON fp.post_id=p.post_id JOIN funds f ON f.code=fp.fund_code
+    LEFT JOIN (SELECT url,MAX(id) AS last_error FROM fetch_errors GROUP BY url) e ON e.url=p.source_url
+    WHERE f.eligible=1 AND (${qualitySql})<>'ready' ${filters.join(' ')}
+    GROUP BY p.post_id ORDER BY e.last_error ASC NULLS FIRST, p.post_id DESC LIMIT ?
+  `).all(...params, limit);
+}
 
 export function openDatabase(databasePath = process.env.FUND_DB_PATH || defaultPath) {
   mkdirSync(path.dirname(databasePath), { recursive: true });
   const db = new DatabaseSync(databasePath);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA temp_store = MEMORY;');
   migrate(db);
   return { db, databasePath };
 }
@@ -124,6 +159,8 @@ function migrate(db) {
   } catch { /* column already exists */ }
 
   try {
+    const hasIndex = db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('posts_fts','posts_ai','posts_ad','posts_au')").get().n === 4;
+    if (hasIndex && db.prepare("SELECT value FROM app_meta WHERE key='fts'").get()?.value === 'trigram') return;
     db.exec(`
       CREATE VIRTUAL TABLE IF NOT EXISTS posts_fts USING fts5(
         title, content, author_name, content='posts', content_rowid='post_id', tokenize='trigram'
@@ -143,8 +180,8 @@ function migrate(db) {
         VALUES (new.post_id, new.title, new.content, new.author_name);
       END;
     `);
-    db.prepare("INSERT INTO app_meta(key, value) VALUES('fts', 'trigram') ON CONFLICT(key) DO UPDATE SET value='trigram'").run();
     db.exec("INSERT INTO posts_fts(posts_fts) VALUES('rebuild')");
+    db.prepare("INSERT INTO app_meta(key, value) VALUES('fts', 'trigram') ON CONFLICT(key) DO UPDATE SET value='trigram'").run();
   } catch {
     db.prepare("INSERT INTO app_meta(key, value) VALUES('fts', 'like') ON CONFLICT(key) DO UPDATE SET value='like'").run();
   }
@@ -156,6 +193,11 @@ export class ArchiveStore {
     const { db, databasePath: resolved } = openDatabase(databasePath);
     this.db = db;
     this.databasePath = resolved;
+    // 行情可从排行重建，单独缓存，避免改动已有的评论档案和备份。
+    db.prepare('ATTACH DATABASE ? AS market').run(resolved === ':memory:' ? ':memory:' : resolved + '.returns.local');
+    db.exec(`CREATE TABLE IF NOT EXISTS market.annual_returns (
+      code TEXT PRIMARY KEY, nav_date TEXT NOT NULL, return_pct REAL NOT NULL
+    )`);
   }
 
   close() { this.db.close(); }
@@ -175,6 +217,7 @@ export class ArchiveStore {
 
   overview() {
     const scalar = (sql) => this.db.prepare(sql).get().n;
+    const quality = qualityCounts(this.db);
     const lastRun = this.db.prepare('SELECT * FROM sync_runs ORDER BY id DESC LIMIT 1').get();
     const activeRun = this.db.prepare("SELECT * FROM sync_runs WHERE status IN ('running','cancelling') ORDER BY id DESC LIMIT 1").get();
     let databaseBytes = 0;
@@ -184,7 +227,9 @@ export class ArchiveStore {
       posts: scalar('SELECT COUNT(*) AS n FROM posts'),
       links: scalar('SELECT COUNT(*) AS n FROM fund_posts'),
       replies: scalar('SELECT COUNT(*) AS n FROM replies'),
-      detailedPosts: scalar('SELECT COUNT(*) AS n FROM posts WHERE detail_fetched_at IS NOT NULL'),
+      quality,
+      detailedPosts: quality.ready,
+      missingReportDates: scalar("SELECT COUNT(*) AS n FROM funds WHERE eligible=1 AND (date(scale_report_date) IS NULL OR date(scale_report_date)<>scale_report_date)"),
       completedFunds: scalar('SELECT COUNT(*) AS n FROM crawl_checkpoints WHERE backfill_complete=1'),
       fundsWithPosts: scalar('SELECT COUNT(DISTINCT fund_code) AS n FROM fund_posts'),
       latestPostAt: this.db.prepare('SELECT MAX(published_at) AS value FROM posts').get().value,
@@ -195,10 +240,28 @@ export class ArchiveStore {
     };
   }
 
+  saveFundReturns(rows) {
+    const upsert = this.db.prepare(`
+      INSERT INTO market.annual_returns(code, nav_date, return_pct) VALUES(?,?,?)
+      ON CONFLICT(code) DO UPDATE SET nav_date=excluded.nav_date, return_pct=excluded.return_pct
+      WHERE excluded.nav_date >= annual_returns.nav_date
+    `);
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format();
+    this.transaction(() => {
+      for (const { FCODE, FSRQ, SYL_1N } of rows) {
+        // SYL_1N 已经是百分数，SYL_JN 才是今年以来。
+        if (!/^\d{6}$/.test(FCODE) || !/^\d{4}-\d{2}-\d{2}$/.test(FSRQ) || FSRQ > today ||
+            !Number.isFinite(Date.parse(FSRQ)) || new Date(FSRQ).toISOString().slice(0, 10) !== FSRQ ||
+            !/^[+-]?\d+(\.\d+)?$/.test(SYL_1N) || !Number.isFinite(Number(SYL_1N))) continue;
+        upsert.run(FCODE, FSRQ, Number(SYL_1N));
+      }
+    });
+  }
+
   listFunds({ query = '', page = 1, pageSize = 30, sort = 'scale', order = 'desc', posts = '' } = {}) {
     page = clampInt(page, 1, 100000, 1);
     pageSize = clampInt(pageSize, 10, 100, 30);
-    const sortColumns = { scale: 'f.scale_yuan', comments: 'post_count', recent: 'latest_post_at', name: 'f.name', code: 'f.code' };
+    const sortColumns = { scale: 'f.scale_yuan', annual: 'r.return_pct', comments: 'post_count', monthly: 'monthly_posts', recent: 'latest_post_at', name: 'f.name', code: 'f.code' };
     const sortColumn = sortColumns[sort] || sortColumns.scale;
     const direction = order === 'asc' ? 'ASC' : 'DESC';
     const conditions = ['f.eligible=1'];
@@ -210,14 +273,23 @@ export class ArchiveStore {
     if (posts === '1') conditions.push('EXISTS (SELECT 1 FROM fund_posts fp_has WHERE fp_has.fund_code=f.code)');
     const where = `WHERE ${conditions.join(' AND ')}`;
     const stats = `LEFT JOIN (
-      SELECT fp.fund_code, COUNT(*) AS post_count, MAX(p.published_at) AS latest_post_at
-      FROM fund_posts fp JOIN posts p ON p.post_id=fp.post_id GROUP BY fp.fund_code
+      SELECT fund_code, COUNT(*) AS post_count, MAX(published_at) AS latest_post_at,
+        COUNT(post_month) AS dated_posts, COUNT(DISTINCT post_month) AS active_months
+      FROM (
+        SELECT fp.fund_code, p.published_at,
+          CASE WHEN NOT (p.source_bar_code='jjdt' AND trim(p.title)='天天基金社区管理规则')
+            THEN strftime('%Y-%m', p.published_at) END AS post_month
+        FROM fund_posts fp JOIN posts p ON p.post_id=fp.post_id
+      ) GROUP BY fund_code
     ) s ON s.fund_code=f.code`;
     const total = this.db.prepare(`SELECT COUNT(*) AS n FROM funds f ${where}`).get(...params).n;
     const items = this.db.prepare(`
       SELECT f.*, COALESCE(s.post_count,0) AS post_count, s.latest_post_at,
+        s.dated_posts, s.active_months, 1.0 * s.dated_posts / NULLIF(s.active_months, 0) AS monthly_posts,
+        r.return_pct AS return_1y, r.nav_date AS return_1y_date,
         c.next_page, c.remote_count, c.backfill_complete, c.last_synced_at, c.last_error
       FROM funds f ${stats}
+      LEFT JOIN market.annual_returns r ON r.code=f.code
       LEFT JOIN crawl_checkpoints c ON c.fund_code=f.code
       ${where}
       ORDER BY ${sortColumn} ${direction} NULLS LAST, f.code ASC
@@ -227,7 +299,7 @@ export class ArchiveStore {
   }
 
   getFund(code) {
-    return this.db.prepare(`
+    const fund = this.db.prepare(`
       SELECT f.*, COALESCE(s.post_count,0) AS post_count, s.latest_post_at,
         c.next_page, c.remote_count, c.oldest_seen_at, c.newest_seen_at,
         c.backfill_complete, c.last_synced_at, c.last_error
@@ -237,6 +309,15 @@ export class ArchiveStore {
       LEFT JOIN crawl_checkpoints c ON c.fund_code=f.code
       WHERE f.code=?
     `).get(code, code);
+    return fund && { ...fund, quality: qualityCounts(this.db, code) };
+  }
+
+  replyCount(postId) {
+    return this.db.prepare(`SELECT ${repliesSql} AS n FROM posts p WHERE p.post_id=?`).get(postId).n;
+  }
+
+  repairCandidates(fundCode, limit, from = '') {
+    return repairCandidates(this.db, fundCode, limit, from);
   }
 
   listPosts({ fund = '', query = '', from = '', to = '', page = 1, pageSize = 30, sort = 'newest', content = 'all' } = {}) {
@@ -261,15 +342,19 @@ export class ArchiveStore {
     }
     if (from) { conditions.push('p.published_at >= ?'); params.push(`${from} 00:00:00`); }
     if (to) { conditions.push('p.published_at <= ?'); params.push(`${to} 23:59:59`); }
-    if (content === 'ready') conditions.push('p.detail_fetched_at IS NOT NULL');
-    if (content === 'pending') conditions.push('p.detail_fetched_at IS NULL');
+    if (content === 'mismatch') conditions.push(`p.reply_count <> ${repliesSql}`);
+    if (content === 'repair') conditions.push(`(${qualitySql})<>'ready'`);
+    if (['blocked', 'empty', 'pending', 'ready'].includes(content)) {
+      conditions.push(`(${qualitySql})=?`);
+      params.push(content);
+    }
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const orderBy = sort === 'oldest' ? 'p.published_at ASC, p.post_id ASC' : sort === 'replies' ? 'p.reply_count DESC, p.published_at DESC' : 'p.published_at DESC, p.post_id DESC';
     const base = `FROM posts p ${joins} ${where}`;
     const total = this.db.prepare(`SELECT COUNT(*) AS n ${base}`).get(...params).n;
     const items = this.db.prepare(`
       SELECT p.post_id,p.title,p.content,p.author_name,p.source_bar_code,p.source_bar_name,
-        p.published_at,p.read_count,p.reply_count,p.source_url,p.detail_fetched_at,
+        p.published_at,p.read_count,p.reply_count,p.source_url,p.detail_fetched_at, ${qualitySql} AS quality,
         (SELECT GROUP_CONCAT(f.code || ' ' || f.name, '、') FROM fund_posts fp JOIN funds f ON f.code=fp.fund_code WHERE fp.post_id=p.post_id) AS funds,
         (SELECT GROUP_CONCAT(fp.fund_code) FROM fund_posts fp WHERE fp.post_id=p.post_id) AS fund_codes
       ${base} ORDER BY ${orderBy} LIMIT ? OFFSET ?
@@ -283,7 +368,7 @@ export class ArchiveStore {
 
   getPost(postId, replyPage = 1, replyPageSize = 50) {
     const post = this.db.prepare(`
-      SELECT p.*, (SELECT GROUP_CONCAT(f.code || ' ' || f.name, '、') FROM fund_posts fp JOIN funds f ON f.code=fp.fund_code WHERE fp.post_id=p.post_id) AS funds
+      SELECT p.*, ${qualitySql} AS quality, (SELECT GROUP_CONCAT(f.code || ' ' || f.name, '、') FROM fund_posts fp JOIN funds f ON f.code=fp.fund_code WHERE fp.post_id=p.post_id) AS funds
       FROM posts p WHERE p.post_id=?
     `).get(postId);
     if (!post) return null;
@@ -292,12 +377,15 @@ export class ArchiveStore {
     const replyTotal = this.db.prepare('SELECT COUNT(*) AS n FROM replies WHERE post_id=?').get(postId).n;
     const replies = this.db.prepare('SELECT * FROM replies WHERE post_id=? ORDER BY published_at ASC, reply_id ASC LIMIT ? OFFSET ?')
       .all(postId, replyPageSize, (replyPage - 1) * replyPageSize);
-    return { ...post, replies, replyTotal, replyPage, replyPageSize };
+    return { ...post, replies, replyTotal, replyPage, replyPageSize, validReplies: this.replyCount(postId) };
   }
 
   createRun(mode, scope, config) {
     const result = this.db.prepare(`INSERT INTO sync_runs(mode,scope,status,started_at,message,config_json,owner_pid)
-      VALUES(?,?,'running',?,?,?,?)`).run(mode, scope, this.now(), '正在准备任务…', JSON.stringify(config), process.pid);
+      SELECT ?,?,'running',?,?,?,?
+      WHERE NOT EXISTS (SELECT 1 FROM sync_runs WHERE status IN ('running','cancelling'))`)
+      .run(mode, scope, this.now(), '正在准备任务…', JSON.stringify(config), process.pid);
+    if (!result.changes) throw new Error('已有采集任务正在运行，请等待完成或先停止。');
     return Number(result.lastInsertRowid);
   }
 
@@ -327,12 +415,15 @@ export class ArchiveStore {
     return this.db.prepare("SELECT * FROM sync_runs WHERE status IN ('running','cancelling') ORDER BY id DESC LIMIT 1").get();
   }
 
-  interruptRunningRuns() {
-    const candidates = this.db.prepare("SELECT id,owner_pid FROM sync_runs WHERE status IN ('running','cancelling') AND owner_pid IS NOT NULL").all();
+  interruptRunningRuns({ exclusive = false } = {}) {
+    // 云端每个数据卷只运行一个服务，容器重启时 PID 可能与上一次相同。
+    const candidates = this.db.prepare("SELECT id,owner_pid FROM sync_runs WHERE status IN ('running','cancelling')").all();
     let changed = 0;
     const update = this.db.prepare("UPDATE sync_runs SET status='interrupted', finished_at=?, message='任务所属进程已结束，可从原断点继续。' WHERE id=?");
     for (const candidate of candidates) {
-      if (!pidIsRunning(candidate.owner_pid)) changed += Number(update.run(this.now(), candidate.id).changes);
+      if (exclusive || (candidate.owner_pid !== null && !pidIsRunning(candidate.owner_pid))) {
+        changed += Number(update.run(this.now(), candidate.id).changes);
+      }
     }
     return changed;
   }

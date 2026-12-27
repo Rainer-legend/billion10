@@ -7,7 +7,7 @@ interface PostDetailProps {
   detail: PostDetail | null;
   loading: boolean;
   refreshing: boolean;
-  onRefresh: () => void;
+  onRefresh?: () => void;
   onReplyPage: (page: number) => void;
 }
 
@@ -21,7 +21,7 @@ export function PostDetailCard({ detail, loading, refreshing, onRefresh, onReply
 
   return (
     <div className="post-detail">
-      <h3>{detail.title}</h3>
+      <h3>{detail.quality === 'blocked' ? '原帖 #' + detail.post_id : detail.title}</h3>
       <p className="post-detail-meta">
         <span>{detail.author_name || '匿名用户'}</span>
         <span>{detail.source_bar_name || detail.source_bar_code}</span>
@@ -29,9 +29,9 @@ export function PostDetailCard({ detail, loading, refreshing, onRefresh, onReply
       </p>
       <div className="post-detail-actions">
         <a className="btn btn-sm" href={detail.source_url} target="_blank" rel="noreferrer">查看原帖<ExternalLink size={12} /></a>
-        <button className="btn btn-sm" onClick={onRefresh} disabled={refreshing}>
-          <RefreshCw size={12} />{refreshing ? '正在更新…' : '更新正文与回复'}
-        </button>
+        {onRefresh && <button className="btn btn-sm" onClick={onRefresh} disabled={refreshing}>
+          <RefreshCw size={12} />{refreshing ? '正在更新…' : '更新原帖正文'}
+        </button>}
       </div>
 
       <section className="post-body">
@@ -39,12 +39,12 @@ export function PostDetailCard({ detail, loading, refreshing, onRefresh, onReply
         {detail.content ? (
           <p>{detail.content}</p>
         ) : (
-          <p className="muted">这条记录只有列表元数据，尚未抓取正文。点击“更新正文与回复”可读取公开原帖。</p>
+          <p className="muted">{detail.quality === 'blocked' ? '此前读取到身份验证页，原帖标题和正文待补采。' : detail.quality === 'empty' ? '此前未取得有效正文，待补采。' : '这条记录只有列表元数据，尚未抓取正文。'}{onRefresh && '点击“更新原帖正文”可读取公开原帖。'}</p>
         )}
       </section>
 
       <section className="post-replies">
-        <h4>回复<span className="num">{formatInteger(detail.replyTotal)} 条</span><small>源站标记 {formatInteger(detail.reply_count)} 条</small></h4>
+        <h4>历史回复<span className="num">{formatInteger(detail.replyTotal)} 条</span><small>源站标记 {formatInteger(detail.reply_count)} 条</small></h4>
         {detail.replies.length ? (
           <table className="reply-table">
             <thead>
@@ -62,7 +62,7 @@ export function PostDetailCard({ detail, loading, refreshing, onRefresh, onReply
             </tbody>
           </table>
         ) : (
-          <p className="muted">本地尚无回复记录。</p>
+          <p className="muted">当前仅采集原帖，没有已归档的历史回复。</p>
         )}
         {replyPages > 1 && (
           <div className="reply-pager">

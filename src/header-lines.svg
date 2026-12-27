@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 110" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="ink">
+      <stop stop-color="#457897" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#457897" stop-opacity=".14"/>
+      <stop offset=".66" stop-color="#345f91" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#345f91" stop-opacity="0"/>
+    </linearGradient>
+    <path id="line" d="M-400 87 C-219 138 -179 -15 -24 48 S197 129 400 -26"/>
+    <g id="band">
+      <use href="#line"/>
+      <use href="#line" transform="translate(0 2) skewY(-.9)"/>
+      <use href="#line" transform="translate(0 4) skewY(-1.8)"/>
+      <use href="#line" transform="translate(0 6) skewY(-2.7)"/>
+      <use href="#line" transform="translate(0 8) skewY(-3.6)"/>
+    </g>
+  </defs>
+  <g transform="translate(400)" stroke="url(#ink)" stroke-width=".8" opacity=".62">
+    <use href="#band" transform="translate(0 -20) skewY(9)"/>
+    <use href="#band" transform="translate(0 -10) skewY(4.5)"/>
+    <use href="#band"/>
+    <use href="#band" transform="translate(0 10) skewY(-4.5)"/>
+    <use href="#band" transform="translate(0 20) skewY(-9)"/>
+    <path d="M-360 118 C-135 102 -95 1 46 32 S226 106 370 -18" stroke="#b69156" stroke-opacity=".56"/>
+  </g>
+</svg>

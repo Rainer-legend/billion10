@@ -1,8 +1,8 @@
-export type RunStatus = 'running' | 'cancelling' | 'completed' | 'cancelled' | 'failed' | 'paused' | 'interrupted';
+export type RunStatus = 'running' | 'cancelling' | 'completed' | 'cancelled' | 'failed' | 'paused' | 'interrupted' | 'partial';
 
 export interface SyncRun {
   id: number;
-  mode: 'latest' | 'backfill' | 'funds';
+  mode: 'latest' | 'backfill' | 'funds' | 'repair';
   scope: string;
   status: RunStatus;
   started_at: string;
@@ -20,7 +20,15 @@ export interface SyncRun {
   last_error?: string;
 }
 
+export type PostQuality = 'ready' | 'pending' | 'blocked' | 'empty';
+type QualityCounts = Record<PostQuality | 'toRepair' | 'mismatch', number>;
+
 export interface Overview {
+  schedule?: string;
+  quality: QualityCounts;
+  commentSource: 'unconfigured' | 'online' | 'offline';
+  missingReportDates: number;
+  access?: { user: string; canWrite: boolean; cloud: boolean };
   funds: number;
   posts: number;
   links: number;
@@ -36,10 +44,13 @@ export interface Overview {
 }
 
 export interface Fund {
+  quality?: QualityCounts;
   code: string;
   name: string;
   fund_type?: string;
   scale_yuan: number;
+  return_1y?: number | null;
+  return_1y_date?: string | null;
   scale_report_date?: string;
   company?: string;
   manager?: string;
@@ -47,6 +58,9 @@ export interface Fund {
   rank_synced_at: string;
   profile_synced_at?: string;
   post_count: number;
+  dated_posts?: number | null;
+  active_months?: number | null;
+  monthly_posts?: number | null;
   latest_post_at?: string;
   next_page?: number;
   remote_count?: number;
@@ -58,6 +72,7 @@ export interface Fund {
 }
 
 export interface Post {
+  quality: PostQuality;
   post_id: number;
   title: string;
   content: string;
@@ -88,6 +103,7 @@ export interface Reply {
 export interface PostDetail extends Post {
   replies: Reply[];
   replyTotal: number;
+  validReplies: number;
   replyPage: number;
   replyPageSize: number;
 }
@@ -104,6 +120,10 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
     ...options,
     headers: { 'Content-Type': 'application/json', ...options?.headers },
   });
+  if (response.status === 401) {
+    window.location.replace('/login');
+    throw new Error('登录已过期，请重新登录。');
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `请求失败（${response.status}）`);
   return payload as T;
