@@ -126,7 +126,8 @@ export default function App() {
         const session = await api<{ remainingMs: number }>('/api/session');
         if (disposed) return;
         window.clearTimeout(timer);
-        timer = window.setTimeout(verify, session.remainingMs + 100);
+        // 30 天超出浏览器单次定时器上限，长会话分段复核。
+        timer = window.setTimeout(verify, Math.min(session.remainingMs + 100, 24 * 60 * 60 * 1000));
       } catch {
         if (!disposed) setToast('无法确认登录状态，请刷新页面。');
       }

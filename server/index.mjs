@@ -24,8 +24,8 @@ if (cloud) {
   // 此目录仅由单实例应用和认证网关共享，异常退出可能留下旧套接字。
   if (lstatSync(socketPath, { throwIfNoEntry: false })?.isSocket()) unlinkSync(socketPath);
 }
-const session = createAuth({ cloud, port });
 const store = new ArchiveStore();
+const session = createAuth({ cloud, port, databasePath: store.databasePath });
 store.interruptRunningRuns({ exclusive: cloud });
 let scheduler;
 let scheduleError;
@@ -192,6 +192,7 @@ async function shutdown() {
   await scheduler?.stop();
   await vite?.close();
   server.close(() => {
+    session.close();
     store.close();
     process.exit(0);
   });

@@ -28,14 +28,19 @@ label { display: block; margin: 19px 0 7px; font-weight: 550; }
 .field:has([aria-invalid="true"]) { border-color: #b44141; }
 .field svg { width: 18px; height: 18px; }
 input, button { font: inherit; border: 0; background: transparent; color: inherit; }
-input { width: 100%; min-width: 0; height: 44px; padding: 0 6px 0 0; color: #152d46; outline: none; }
+.field input { width: 100%; min-width: 0; height: 44px; padding: 0 6px 0 0; color: #152d46; outline: none; }
 input::placeholder { color: #8595a7; }
 button { cursor: pointer; }
 button:focus-visible { outline: 3px solid #3973ae; outline-offset: 2px; }
 #toggle { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 6px; }
 #toggle:hover { color: #163f73; }
 #password[type="password"] + button #slash { display: none; }
-#error { min-height: 28px; margin: 0; padding-top: 4px; font-size: 13px; color: #ad3133; }
+.remember { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; min-height: 30px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.remember input { width: 16px; height: 16px; margin: 0; accent-color: #1d4f91; cursor: pointer; }
+.remember input:focus-visible { outline: 2px solid #3973ae; outline-offset: 2px; }
+.remember span { margin-left: auto; color: #60748a; font-size: 12px; font-weight: 400; }
+#error { min-height: 18px; margin: 0; font-size: 13px; color: #ad3133; }
+#error:not(:empty) { padding: 3px 0 10px; }
 #submit {
   display: block; height: 46px; width: 100%; border-radius: 7px;
   background: #1d4f91; color: #fff; font-size: 16px; font-weight: 600; letter-spacing: .12em; text-indent: .12em;

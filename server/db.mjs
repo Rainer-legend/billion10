@@ -44,7 +44,7 @@ export function repairCandidates(db, fundCode, limit, from = '') {
 export function openDatabase(databasePath = process.env.FUND_DB_PATH || defaultPath) {
   mkdirSync(path.dirname(databasePath), { recursive: true });
   const db = new DatabaseSync(databasePath);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA temp_store = MEMORY;');
   migrate(db);
   return { db, databasePath };
 }

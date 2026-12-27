@@ -1,8 +1,11 @@
-import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmodSync, readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { compare } from 'bcryptjs';
 
 const lifetime = 12 * 60 * 60;
+const rememberedLifetime = 30 * 24 * 60 * 60;
+const digest = value => createHash('sha256').update(value).digest('hex');
 const minute = 60_000;
 const maxAttempts = 5;
 
@@ -20,29 +23,50 @@ function readUsers(file) {
   return users;
 }
 
-export function createAuth({ cloud, port }) {
+export function createAuth({ cloud, port, databasePath }) {
   const file = cloud ? '/etc/billion10/users' : (process.env.FUND_USERS_FILE || new URL('initial-users', import.meta.url));
   readUsers(file);
   const sessions = new Map();
+  // 记住登录的凭证独立存放，不进入业务库的快照和 Git 同步。
+  const sessionPath = databasePath + '.sessions.local';
+  const saved = new DatabaseSync(sessionPath);
+  chmodSync(sessionPath, 0o600);
+  saved.exec(`CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY, user TEXT NOT NULL, account_version TEXT NOT NULL, until INTEGER NOT NULL
+  )`);
+  const find = saved.prepare('SELECT user, account_version AS version, until FROM sessions WHERE token_hash=?');
+  const save = saved.prepare('INSERT INTO sessions(token_hash,user,account_version,until) VALUES(?,?,?,?)');
+  const remove = saved.prepare('DELETE FROM sessions WHERE token_hash=?');
+  const expire = saved.prepare('DELETE FROM sessions WHERE until<=?');
   const attempts = new Map();
   const name = cloud ? '__Host-b10' : 'b10_' + port;
   const flags = 'Path=/; HttpOnly; SameSite=Lax' + (cloud ? '; Secure' : '');
   const cookie = (value, age) => name + '=' + value + '; ' + flags + '; Max-Age=' + age;
-  const token = req => req.headers.cookie?.split(/;\s*/).find(part => part.startsWith(name + '='))?.slice(name.length + 1);
+  function token(req) {
+    const value = req.headers.cookie?.split(/;\s*/).find(part => part.startsWith(name + '='))?.slice(name.length + 1);
+    return value && /^[0-9a-f]{64}$/.test(value) ? digest(value) : null;
+  }
 
-  setInterval(() => {
+  function forget(key) {
+    if (key && !sessions.delete(key)) remove.run(key);
+  }
+
+  const cleanup = setInterval(() => {
     const now = Date.now();
+    expire.run(now);
     for (const [key, entry] of sessions) if (entry.until <= now) sessions.delete(key);
     for (const [key, entry] of attempts) if (entry.until <= now) attempts.delete(key);
   }, minute).unref();
 
   function current(req) {
     const key = token(req);
-    const session = sessions.get(key);
+    if (!key) return null;
+    const session = sessions.get(key) ?? find.get(key);
     if (!session) return null;
     // 账号被撤销或重置密码时，旧会话在下次请求立即失效。
-    if (session.until <= Date.now() || readUsers(file).get(session.user) !== session.hash) {
-      sessions.delete(key);
+    const hash = readUsers(file).get(session.user);
+    if (session.until <= Date.now() || !hash || digest(hash) !== session.version) {
+      forget(key);
       return null;
     }
     return { user: session.user, remainingMs: session.until - Date.now() };
@@ -67,17 +91,26 @@ export function createAuth({ cloud, port }) {
     if (!valid || !hash) return 401;
 
     attempts.delete(ip);
-    sessions.delete(token(req));
+    forget(token(req));
     const key = randomBytes(32).toString('hex');
-    sessions.set(key, { user: username, hash, until: Date.now() + lifetime * 1000 });
-    res.setHeader('Set-Cookie', cookie(key, lifetime));
+    const remember = body.remember === true;
+    const age = remember ? rememberedLifetime : lifetime;
+    const until = Date.now() + age * 1000;
+    if (remember) save.run(digest(key), username, digest(hash), until);
+    else sessions.set(digest(key), { user: username, version: digest(hash), until });
+    res.setHeader('Set-Cookie', cookie(key, age));
     return 200;
   }
 
   function logout(req, res) {
-    sessions.delete(token(req));
+    forget(token(req));
     res.setHeader('Set-Cookie', cookie('', 0));
   }
 
-  return { current, login, logout };
+  function close() {
+    clearInterval(cleanup);
+    saved.close();
+  }
+
+  return { current, login, logout, close };
 }

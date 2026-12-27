@@ -7,6 +7,8 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
     environment:
       FUND_CLOUD_ORIGIN: ${B10_ORIGIN:?}
     volumes:

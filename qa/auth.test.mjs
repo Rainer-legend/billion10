@@ -6,6 +6,50 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { hashSync } from 'bcryptjs';
+import { createAuth } from '../server/auth.mjs';
+
+test('记住密码仅在勾选后跨重启有效，退出、改密及满 30 天后失效', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'archive-remember-'));
+  const users = join(root, 'users');
+  const previous = process.env.FUND_USERS_FILE;
+  process.env.FUND_USERS_FILE = users;
+  const credentials = { username: 'admin', password: 'test-password' };
+  writeFileSync(users, 'admin ' + hashSync(credentials.password, 4));
+  const options = { cloud: false, port: 7101, databasePath: join(root, 'archive.sqlite') };
+  let auth = createAuth(options);
+  t.after(() => {
+    auth.close();
+    if (previous === undefined) delete process.env.FUND_USERS_FILE;
+    else process.env.FUND_USERS_FILE = previous;
+    rmSync(root, { recursive: true, force: true });
+  });
+  const request = cookie => ({ headers: { cookie }, socket: { remoteAddress: '127.0.0.1' } });
+  async function login(remember, old) {
+    let cookie;
+    const res = { setHeader: (_, value) => { cookie = value; } };
+    assert.equal(await auth.login(request(old), res, { ...credentials, remember }), 200);
+    assert.match(cookie, remember === true ? /Max-Age=2592000$/ : /Max-Age=43200$/);
+    assert.match(cookie, /HttpOnly; SameSite=Lax/);
+    return cookie.split(';')[0];
+  }
+  const regular = await login('true');
+  const remembered = await login(true);
+  auth.close();
+  auth = createAuth(options);
+  assert.equal(auth.current(request(regular)), null);
+  assert.equal(auth.current(request(remembered)).user, 'admin');
+  auth.logout(request(remembered), { setHeader: (_, value) => assert.match(value, /Max-Age=0$/) });
+  assert.equal(auth.current(request(remembered)), null);
+  const replaced = await login(true);
+  await login(false, replaced);
+  assert.equal(auth.current(request(replaced)), null);
+  const persisted = await login(true);
+  writeFileSync(users, 'admin ' + hashSync(credentials.password, 4));
+  assert.equal(auth.current(request(persisted)), null);
+  const expiring = await login(true);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 30 * 86400_000 });
+  assert.equal(auth.current(request(expiring)), null);
+});
 
 test('登录前隐藏档案，登录后按账号授权，退出和撤销账号使旧会话失效', { timeout: 15000 }, async t => {
   const root = mkdtempSync(join(tmpdir(), 'archive-auth-'));

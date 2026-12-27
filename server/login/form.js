@@ -1,6 +1,7 @@
 const form = document.querySelector('form');
 const username = document.getElementById('username');
 const password = document.getElementById('password');
+const remember = document.getElementById('remember');
 const toggle = document.getElementById('toggle');
 const error = document.getElementById('error');
 const submit = document.getElementById('submit');
@@ -26,7 +27,7 @@ form.addEventListener('submit', async event => {
     const response = await fetch('/api/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username.value.trim(), password: password.value }),
+      body: JSON.stringify({ username: username.value.trim(), password: password.value, remember: remember.checked }),
     });
     if (response.ok) {
       const code = new URLSearchParams(location.search).get('fund');
